@@ -44,6 +44,7 @@ function paintLandscape(root: HTMLElement) {
   }
   context.putImageData(noise, 0, 0);
   grain.style.backgroundImage = "url(" + tile.toDataURL() + ")";
+  root.querySelector<HTMLElement>("[data-paper]")!.style.backgroundImage = grain.style.backgroundImage;
 
   function paint() {
     const viewWidth = sky.clientWidth;
@@ -189,6 +190,68 @@ function closingMotion(line: HTMLElement, contact: HTMLElement) {
   };
 }
 
+// Hit-test the original letter boxes. Moving only the ink keeps the active
+// letter stable while its neighbours make room for the 4:5 print.
+function bindNameHover(root: HTMLElement, animation: typeof gsap, opening: gsap.core.Timeline, arrival: number) {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine) and (forced-colors: none)").matches) return;
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  const name = root.querySelector<HTMLElement>("[data-name]")!;
+  const rows = Array.from(name.querySelectorAll<HTMLElement>("[data-name-row]"));
+  const lines = rows.map(row => Array.from(row.querySelectorAll<HTMLElement>("[data-glyph]"), el => {
+    const ink = el.querySelector<HTMLElement>("[data-ink]")!;
+    const move = animation.quickTo(ink, "x", { duration: 0.28, ease: "power3.out" });
+    return { el, move };
+  }));
+  let active: HTMLElement | null = null;
+  const clearPrint = () => {
+    active?.removeAttribute("data-swapped");
+    active?.style.removeProperty("--mx");
+    active?.style.removeProperty("--my");
+    active = null;
+  };
+  const reset = () => {
+    if (!active) return;
+    clearPrint();
+    lines.forEach(line => line.forEach(({ move }) => move(0)));
+  };
+  const ready = () => opening.time() >= arrival - 0.04 && opening.time() <= arrival + 0.22;
+  opening.eventCallback("onUpdate", () => { if (active && !ready()) reset(); });
+  rows.forEach((row, index) => {
+    row.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch" || !ready()) return;
+      const box = row.getBoundingClientRect();
+      const x = event.clientX - box.left;
+      const selected = lines[index].findIndex(({ el }) => x >= el.offsetLeft && x < el.offsetLeft + el.offsetWidth);
+      if (selected < 0) return reset();
+      const glyph = lines[index][selected].el;
+      const mx = (x - glyph.offsetLeft) / Math.max(1, glyph.offsetWidth) * 2 - 1;
+      const my = (event.clientY - box.top) / box.height * 2 - 1;
+      if (active !== glyph) {
+        const printWidth = glyph.offsetHeight * 0.94 * 0.8;
+        const space = Math.max(0, (printWidth - glyph.offsetWidth) / 2) + box.height * (index ? 0.14 : 0.085);
+        clearPrint();
+        active = glyph;
+        active.setAttribute("data-swapped", "");
+        lines.forEach((line, r) => line.forEach(({ move }, i) => {
+          move(r === index ? Math.sign(i - selected) * space : 0);
+        }));
+      }
+      glyph.style.setProperty("--mx", String(mx));
+      glyph.style.setProperty("--my", String(my));
+    }, options);
+    row.addEventListener("pointerleave", reset, options);
+    row.addEventListener("pointercancel", reset, options);
+  });
+  window.addEventListener("blur", reset, options);
+  window.addEventListener("resize", reset, options);
+  return () => {
+    events.abort();
+    opening.eventCallback("onUpdate", null);
+    clearPrint();
+  };
+}
+
 export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll: typeof ScrollTrigger) {
   const get = (selector: string) => root.querySelector<HTMLElement>(selector)!;
   const all = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector));
@@ -288,6 +351,7 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
     };
     animation.from(sun, { top: "69%", duration: 1.45, ease: "power3.out" });
     const opening = animation.timeline({ defaults: { ease: "power2.inOut" } });
+    const clearNameHover = bindNameHover(root, animation, opening, arrival);
     const pan = { duration: panDuration, ease: "sine.inOut" };
     // The header keeps the destination slot. Measure it without the moving logo's transform.
     opening.fromTo(model, {
@@ -313,7 +377,8 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
       }, panDuration * 0.42)
       .fromTo(cue, { color: "#f5f0e7" }, { color: "#30241f", duration: 0.48 }, panDuration * 0.64)
       .to(sun.parentElement!, { opacity: 0, duration: panDuration * 0.23, ease: "sine.inOut" }, panDuration * 0.77)
-      .from(all("[data-identity] h1 > span, [data-identity] h1 > em"), {
+      .fromTo(get("[data-paper]"), { opacity: 0 }, { opacity: 0.07, duration: 0.62 }, panDuration - 0.42)
+      .from(all("[data-name-row]"), {
         x: () => stage.clientWidth, duration: 0.69, stagger: 0.10, ease: "power2.inOut",
       }, panDuration - 0.424)
       .from(get("[data-identity] p"), {

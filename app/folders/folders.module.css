@@ -164,6 +164,55 @@
 .identity em { font-size: 1.18em; line-height: 0.93; }
 .identity span span, .identity em span, .statement span { display: inline-block; white-space: pre; }
 .identity p { font-size: clamp(1rem, 1.55vw, 1.5rem); margin: 2rem auto 0; }
+.paper, .letterPrint { display: none; pointer-events: none; }
+.portfolio[data-cinematic] .paper {
+  display: block;
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: 0.07;
+}
+.portfolio[data-cinematic] [data-name-row] {
+  position: relative;
+  width: max-content;
+  margin-inline: auto;
+}
+.portfolio[data-cinematic] [data-name-row] > span {
+  pointer-events: none;
+}
+.portfolio[data-cinematic] [data-statement] { pointer-events: none; }
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .portfolio[data-cinematic] [data-glyph] {
+    position: relative;
+    vertical-align: top;
+  }
+  .identity [data-glyph] [data-ink] { transition: opacity 150ms ease-out; }
+  .identity [data-glyph][data-swapped] { z-index: 1; }
+  .identity [data-glyph][data-swapped] [data-ink] { opacity: 0; transition-duration: 85ms; }
+  .portfolio[data-cinematic] .letterPrint {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: 94%;
+    aspect-ratio: 4 / 5;
+    background-position: center;
+    background-size: cover;
+    border-radius: 0.05em;
+    box-shadow: 0 0.05em 0.1em #44251724, 0 1px 3px #44251724;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.28) rotate(-8deg);
+    transition: opacity 110ms ease-out, transform 210ms cubic-bezier(.2,.72,.25,1);
+  }
+  .portfolio[data-cinematic] [data-swapped] .letterPrint {
+    opacity: 1;
+    transform: translate(-50%, -50%) perspective(5em)
+      translate(calc(var(--mx, 0) * 4%), calc(var(--my, 0) * 5%))
+      rotateX(calc(var(--my, 0) * -10deg)) rotateY(calc(var(--mx, 0) * 13deg))
+      rotate(calc(var(--mx, 0) * 4deg));
+    transition: opacity 130ms ease-out, transform 290ms cubic-bezier(.18,.88,.28,1.12);
+  }
+}
 .statement h2 { font-size: min(11vw, 15svh); text-wrap: balance; }
 .scroll {
   position: absolute;

@@ -22,6 +22,20 @@ function Letters({ text }: { text: string }) {
   return <>{Array.from(text, (letter, i) => <span aria-hidden="true" key={i}>{letter}</span>)}</>;
 }
 
+function NameLetters({ text, start = 0 }: { text: string; start?: number }) {
+  let index = start;
+  return <>{Array.from(text, (letter, i) => {
+    if (!letter.trim()) return <span key={i} aria-hidden="true">{letter}</span>;
+    const slug = featured[index++ % featured.length];
+    return (
+      <span key={i} data-glyph aria-hidden="true">
+        <span data-ink>{letter}</span>
+        <i className={styles.letterPrint} style={{ backgroundImage: `url(/images/work/thumbs/${slug}.webp)` }} />
+      </span>
+    );
+  })}</>;
+}
+
 function Monogram() {
   const wordmark = "mk.";
   return (
@@ -58,9 +72,10 @@ function Opening() {
           <div className={styles.grain} data-grain />
         </div>
         <section className={styles.identity} data-identity>
-          <h1 aria-label={site.fullName}>
-            <span><Letters text={first + " " + middle} /></span>
-            <em><Letters text={last} /></em>
+          <div className={styles.paper} data-paper aria-hidden="true" />
+          <h1 aria-label={site.fullName} data-name>
+            <span data-name-row><NameLetters text={first + " " + middle} /></span>
+            <em data-name-row><NameLetters text={last} start={first.length + middle.length} /></em>
           </h1>
           <p>{site.role}</p>
         </section>

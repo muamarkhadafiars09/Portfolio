@@ -134,3 +134,28 @@ Stack acuan: Next.js 14 App Router, React 18, TypeScript, CSS Modules dan GSAP. 
 - Pertahankan lengkungan huruf V16. Ikuti huruf yang baru terbaca di sekitar 50% lebar layar dengan ayunan vertikal kecil (sekitar 46-54% tinggi layar selama gerak utama). Di akhir, arahkan pusat titik ke 50% pada kedua sumbu sebelum jatuh. Jangan pusatkan keseluruhan kalimat atau mengunci jalur secara kaku.
 - Satu transform untuk kamera, posisi dan sudut huruf dihitung saat pengukuran. Gunakan interpolasi kubik dengan garis singgung yang sama antarruas untuk menghindari sentakan saat melewati huruf. Scrub CTA 0,5 detik. Homebar, motto dan bentuk panel Contact tidak berubah.
 - Preview: https://muamar-khadafi-d92s6jwt7-khadafiars.vercel.app/. TypeScript dan simulasi GSAP maju-mundur pada delapan ukuran layar lolos. Metrik posisi memakai model lebar huruf; cek rasa gerak dengan font asli di Chrome dan trackpad secara terpisah.
+
+### 15 Desember 2026 - Prototipe 03: Living Landscape (V18, preview saja)
+
+- Basis produksi V17. Eksperimen ini hanya mengubah latar bagian nama; tidak menambahkan artwork, foto, teks atau durasi scroll. Nama, profesi, logo, homebar dan bagian berikutnya tetap.
+- Matahari intro bergeser ke kiri lalu mengambil posisi di sekitar 69% lebar layar di belakang baris pertama nama. Skala akhir 64% dari awal, opasitas 48%. Tiga bukit tetap di bagian bawah dengan opasitas 11,5-13,5% di atas latar ivory.
+- Pointer halus menggerakkan tiga lapisan dengan kedalaman berbeda dan matahari bergerak berlawanan. Tidak memerlukan hover di layar sentuh. Latar memudar ketika nama beralih ke motto, dan kembali ketika scroll dibalik. Mode reduced motion tetap menampilkan konten statis.
+- Preview: https://muamar-khadafi-7b7xbfif9-khadafiars.vercel.app/. TypeScript dan simulasi GSAP dua arah pada tujuh ukuran layar lolos. Perlu tinjauan visual di perangkat nyata untuk menilai kontras, posisi matahari dan kekuatan parallax. Jangan promosikan prototipe tanpa persetujuan pemilik.
+
+### 15 Desember 2026 - Prototipe 02: Interactive Typography (V19, preview saja)
+
+- Alternatif berbasis V17. V18 tidak dipilih; jangan gabungkan lanskap V18 dengan bagian nama ini. Pertahankan pan intro V17, rotasi logo, ritme scroll, jeda homebar dan transisi motto.
+- Nama depan masuk dari samping. Huruf miring Arsyad tersingkap berurutan dengan sapuan tinta terakota di atas kertas bertekstur tipis. Gunakan teks asli, bukan gambar tanda tangan.
+- Pada perangkat dengan hover, huruf di dekat pointer terangkat dan sedikit berputar. Gerakan horizontal di kedua baris nama memilih satu dari lima thumbnail Selected Work. Posisikan karya di atas nama, atau di sisi Arsyad bila ruang vertikal terbatas. Hilangkan preview saat pointer keluar atau scroll berlanjut. Tidak perlu hover untuk membaca nama atau menjelajahi karya.
+- Preview: https://muamar-khadafi-fzkqpb772-khadafiars.vercel.app/. TypeScript dan simulasi GSAP di tujuh ukuran layar lolos, termasuk scroll balik, pergantian karya dan kondisi tanpa hover. Belum diverifikasi secara visual di Chrome. Tidak mengubah produksi tanpa persetujuan pemilik.
+
+### 15 Desember 2026 - V20: huruf menjadi karya (preview saja)
+
+- Menggantikan kartu mengambang V19. Pada hover, ganti satu huruf di tempatnya dengan thumbnail 4:5 dari lima karya Selected Work secara bergiliran. Huruf lain bergeser untuk memberi ruang, sementara area deteksi tetap pada posisi asli. Geser dan miringkan thumbnail sesuai posisi pointer pada kedua sumbu.
+- Spasi tidak memunculkan gambar. Ketika pointer meninggalkan nama, jendela kehilangan fokus, atau scroll berlanjut, kembalikan teks dan jarak awal. Pertahankan sapuan tinta Arsyad, latar kertas, satu label aksesibel untuk nama lengkap dan fallback tanpa hover.
+- Preview: https://muamar-khadafi-5peswzczl-khadafiars.vercel.app/. TypeScript dan simulasi tujuh ukuran layar lolos, termasuk 19 posisi huruf, gerak pointer, scroll balik dan kondisi layar sentuh. Pemeriksaan visual Chrome masih diperlukan. Produksi tetap V17.
+
+### 15 Desember 2026 - V21: kembalikan gaya Arsyad (preview saja)
+
+- Kembalikan Arsyad ke serif miring espresso dan gerakan masuk dari kanan seperti V17. Ikuti baris pertama dengan stagger 0,10; hilangkan warna terakota dan sapuan tinta. Pertahankan thumbnail interaktif V20 pada kedua baris dan tekstur kertas.
+- Preview: https://muamar-khadafi-lb5g9zdvq-khadafiars.vercel.app/. TypeScript dan simulasi GSAP tujuh ukuran layar lolos untuk urutan masuk, scroll balik, pergantian thumbnail dan fallback sentuh. Belum ditinjau secara visual di Chrome.

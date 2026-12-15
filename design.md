@@ -107,3 +107,30 @@ Stack acuan: Next.js 14 App Router, React 18, TypeScript, CSS Modules dan GSAP. 
 - [ ] Pastikan homebar tidak menahan scroll terus-menerus. Uji tautan langsung `#folder-experience` dan `#folder-contact`, semua folder, CV, detail karya, kontak, tombol kembali dan fokus keyboard.
 - [ ] Uji lebar 720/721 px, tinggi 479/480 dan 639/640 px. Jika panel tidak muat, biarkan Experience dan Toolkit vertikal. Dengan `prefers-reduced-motion: reduce`, semua konten harus terbaca tanpa pin. Pertahankan label lengkap untuk pembaca layar dan sembunyikan huruf dekoratif dari aksesibilitas.
 - [ ] Minta persetujuan terpisah sebelum menerbitkan perubahan. Catat versi, keputusan yang berubah, bukti pengujian, dan sisa risiko di sini setelah tiap revisi.
+
+### 15 Desember 2026 - Revisi 14 (preview saja)
+
+- Dua frasa awal CTA tetap. Setelah gelombang huruf "look twice." selesai, titik terakhir jatuh dengan ease-in (power2.in) selama 0,46 ketukan scroll. Pin dilepas saat titik mencapai batas bawah. Contact naik mengikuti scroll, sementara sisa teks bergeser ke kanan. Scroll balik mengembalikan titik. Mode reduced motion dan layar di bawah 480 px tetap tanpa pin.
+- Preview Vercel: https://muamar-khadafi-5k7mlsntv-khadafiars.vercel.app/ (tanpa push ke main atau promosi produksi).
+- TypeScript dan build Vercel lolos. Simulasi GSAP dua arah pada tujuh ukuran layar lolos; / dan /folders merespons HTTP 200. Gerak di browser dan sentuhan perangkat fisik belum diverifikasi.
+
+### 15 Desember 2026 - Revisi 15 (preview saja, menggantikan aturan CTA revisi 13 dan 14)
+
+- Pertahankan teks CTA, tetapi tampilkan sebagai satu baris besar berkelanjutan seperti motto, bukan tiga frasa bergantian. Huruf muncul mengikuti scroll, zoom 8%. Gelombang mereda saat pusat titik terakhir mencapai 50% lebar panggung. Setelah jeda singkat, titik jatuh dengan power2.in. Saat pin berakhir, teks ikut naik bersama halaman dan Contact muncul tanpa mengulang kalimat ke arah sebaliknya.
+- Scroll balik membalikkan gerak yang sama. Mode reduced motion dan layar di bawah 480 px tetap menampilkan kalimat yang bisa membungkus tanpa pin.
+- Preview Vercel: https://muamar-khadafi-ax2eun7y9-khadafiars.vercel.app/ (tanpa push ke main atau promosi produksi).
+- TypeScript, build Vercel, dan simulasi GSAP dua arah pada tujuh ukuran layar termasuk pengukuran ulang titik lolos. / dan /folders merespons HTTP 200 dengan satu kalimat CTA. Belum ada pemeriksaan visual animasi di Chrome atau perangkat fisik. Gerak referensi tidak diputar; keputusan mengikuti pilihan pemilik.
+
+### 15 Desember 2026 - Revisi 16 (preview saja, menggantikan gerak CTA dan Contact V15)
+
+- Acuan gerak: rekaman pemilik 141332, sekitar detik 6-20 (huruf menelusuri kurva), 21-25 (titik dan bukaan panel), 26-31 (scroll balik). Pertahankan copy, font dan palet MK, bukan warna ungu rekaman. Gerak disesuaikan dengan panjang kalimat MK.
+- ScrollTrigger mengatur satu progres bolak-balik. Huruf bergiliran muncul dekat tengah layar, miring mengikuti jalur naik-turun dan bergeser ke kiri. Titik berhenti di tengah, turun dengan ease-in, lalu bukaan lingkaran memperlihatkan seluruh panel beserta isinya. Sisa teks naik dan tetap terlihat di atas panel. Latar awal warna ivory seperti CTA.
+- Panel espresso dengan sudut membulat dan margin luar, tinggi minimum 48svh di desktop, mengikuti isi di HP. Arahkan navigasi ke #folder-contact sampai akhir animasi. Layar pendek dan reduced motion menampilkan konten tanpa animasi CTA atau masking.
+- Setelah jeda intro, logo dan homebar bersama-sama keluar ke atas saat scroll turun, kembali saat scroll naik. Ambang perubahan 8 px untuk mengurangi kedipan trackpad; navigasi keyboard tetap terlihat.
+- Preview: https://muamar-khadafi-6gmr7yyo3-khadafiars.vercel.app/ (tanpa push atau promosi produksi). TypeScript, build Vercel dan simulasi GSAP dua arah pada delapan ukuran layar lolos. / dan /folders merespons HTTP 200. QA visual Chrome, trackpad, anchor dan perangkat sentuh masih perlu dicoba langsung.
+
+### 15 Desember 2026 - Revisi 17 (kamera CTA, preview saja)
+
+- Pertahankan lengkungan huruf V16. Ikuti huruf yang baru terbaca di sekitar 50% lebar layar dengan ayunan vertikal kecil (sekitar 46-54% tinggi layar selama gerak utama). Di akhir, arahkan pusat titik ke 50% pada kedua sumbu sebelum jatuh. Jangan pusatkan keseluruhan kalimat atau mengunci jalur secara kaku.
+- Satu transform untuk kamera, posisi dan sudut huruf dihitung saat pengukuran. Gunakan interpolasi kubik dengan garis singgung yang sama antarruas untuk menghindari sentakan saat melewati huruf. Scrub CTA 0,5 detik. Homebar, motto dan bentuk panel Contact tidak berubah.
+- Preview: https://muamar-khadafi-d92s6jwt7-khadafiars.vercel.app/. TypeScript dan simulasi GSAP maju-mundur pada delapan ukuran layar lolos. Metrik posisi memakai model lebar huruf; cek rasa gerak dengan font asli di Chrome dan trackpad secara terpisah.

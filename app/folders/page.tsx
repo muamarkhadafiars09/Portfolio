@@ -8,8 +8,7 @@ import FolderSequence from "./FolderSequence";
 import styles from "./folders.module.css";
 
 const motto = "I turn ideas into visuals worth a second look.";
-const closingPhrases = ["Let’s give them", "a reason to", "look twice."];
-const closingLine = closingPhrases.join(" ");
+const closingLine = "Let’s give them a reason to look twice.";
 const featured = ["cerave-skin-campaign", "hut-ri-81-feed", "tren-desain-2025-fed", "id-card-lanyard", "menu-kuliner-usk"];
 const folders = [
   { slug: "work", title: "Work", box: [5, 31, 45, 16], order: 5 },
@@ -195,7 +194,7 @@ function Contact() {
   return (
     <footer className={styles.contact} id="folder-contact" tabIndex={-1} aria-labelledby="contact-title">
       <p>{site.availability} · {site.location}</p>
-      <h2 id="contact-title" data-rise>Get in <em>touch</em></h2>
+      <h2 id="contact-title">Get in <em>touch</em></h2>
       <a href={emailLink}>{site.email} ↗</a>
       <nav aria-label="Contact links">
         <a href={whatsappLink}>WhatsApp ↗</a>
@@ -217,17 +216,17 @@ export default function Portfolio() {
       <Toolkit />
       <Work />
       <div data-closing>
-        <section className={styles.opening} data-closing-stage>
-          <div className={styles.statement}>
-            <h2 aria-label={closingLine} data-closing-line>
-              {closingPhrases.map(phrase => (
-                <span key={phrase} data-phrase aria-hidden="true"><Letters text={phrase} /></span>
-              ))}
-            </h2>
-          </div>
-        </section>
+        <div className={styles.closingStage} data-closing-stage>
+          <section className={styles.opening}>
+            <div className={styles.statement}>
+              <h2 aria-label={closingLine} data-closing-line>
+                <Letters text={closingLine} />
+              </h2>
+            </div>
+          </section>
+          <Contact />
+        </div>
       </div>
-      <Contact />
     </FolderSequence>
   );
 }

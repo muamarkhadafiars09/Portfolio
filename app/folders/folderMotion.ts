@@ -96,6 +96,99 @@ function paintLandscape(root: HTMLElement) {
   };
 }
 
+// The leading glyph stays near the horizontal midpoint. Older glyphs trail
+// along the same curve, spaced by the advance of the actual font.
+function closingMotion(line: HTMLElement, contact: HTMLElement) {
+  const spans = Array.from(line.querySelectorAll("span"));
+  const slopes = [-44, -42, -26, 5, 35, 38, 14, -18, -28, -8, 22];
+  const clamp = (x: number) => Math.min(1, Math.max(0, x));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  function slope(t: number) {
+    const position = t * (slopes.length - 1);
+    const i = Math.min(slopes.length - 2, Math.floor(position));
+    return slopes[i] + (slopes[i + 1] - slopes[i]) * smooth(position - i);
+  }
+
+  function measure() {
+    const width = line.clientWidth;
+    const height = line.clientHeight;
+    const em = parseFloat(getComputedStyle(line).fontSize);
+    const radius = Math.hypot(contact.offsetWidth, contact.offsetHeight) / 2 + 1;
+    const landing = contact.offsetTop + contact.offsetHeight / 2;
+    // offsetWidth is independent of the scale/rotation from the previous frame.
+    const advances = spans.map((span, i) => span.offsetWidth + (i === spans.length - 1 ? em * 0.09 : 0));
+    const length = Math.max(1, advances.reduce((a, b) => a + b, 0) - (advances[0] + advances[advances.length - 1]) / 2);
+    const dotOffset = em * 0.28;
+    const dotSpan = spans[spans.length - 1];
+    let distance = 0, x = 0, y = 0;
+    const points = spans.map((span, i) => {
+      const step = i ? (advances[i - 1] + advances[i]) / 2 : 0;
+      const angle = slope(clamp((distance + step / 2) / length)) * Math.PI / 180;
+      distance += step;
+      x += step * Math.cos(angle);
+      y += step * Math.sin(angle);
+      const t = clamp(distance / length);
+      const rotation = slope(t);
+      const tangent = rotation * Math.PI / 180;
+      // Lay out the ribbon once. Only the camera moves during the sweep.
+      if (span !== dotSpan) {
+        span.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${rotation}deg)`;
+      }
+      return { span, t, x, y, dx: Math.cos(tangent), dy: Math.sin(tangent), opacity: -1 };
+    });
+    const endY = height / 2 - dotOffset;
+    const lift = Math.max(0, endY - contact.offsetTop * 0.48);
+    return (progress: number) => {
+      const p = mottoEase(clamp((progress - 0.02) / 0.70));
+      const fall = clamp((progress - 0.755) / 0.115);
+      const open = clamp((progress - 0.87) / 0.13);
+      const zoom = (1 + 0.08 * p) / 1.08;
+      // Keep the writing tip in the middle band; settle the period on both axes.
+      const focus = height * (0.5 + 0.04 * Math.sin(3 * Math.PI * p));
+      const headY = focus + (endY - focus) * smooth(clamp((p - 0.9) / 0.1)) - smooth(fall) * lift;
+      // Cubic Hermite segments share the same tangent at every glyph, so the
+      // camera doesn't change velocity at a letter boundary, even in reverse.
+      let i = 1;
+      while (i < points.length - 1 && points[i].t < p) i++;
+      const a = points[i - 1], b = points[i];
+      const step = b.t - a.t;
+      const f = clamp((p - a.t) / Math.max(0.0001, step));
+      const blend = smooth(f);
+      const lead = length * step * f * (1 - f) ** 2;
+      const trail = -length * step * f ** 2 * (1 - f);
+      const cameraX = a.x + (b.x - a.x) * blend + lead * a.dx + trail * b.dx;
+      const cameraY = a.y + (b.y - a.y) * blend + lead * a.dy + trail * b.dy;
+      const left = width / 2 - cameraX * zoom;
+      const top = headY - cameraY * zoom;
+      line.style.transform = `translate3d(${left}px,${top}px,0) scale(${zoom})`;
+      for (const point of points) {
+        const opacity = point.t === 0 ? smooth(clamp(progress / 0.02)) : smooth(clamp(1 + (p - point.t) / 0.02));
+        if (opacity !== point.opacity) {
+          point.span.style.opacity = String(opacity);
+          point.opacity = opacity;
+        }
+      }
+      // Counter the text's lift so the detached period drops vertically.
+      const drop = smooth(fall) * lift + (landing - height / 2) * fall ** 3;
+      dotSpan.style.transform = `translate(${x}px,${y + dotOffset + drop}px) translate(-50%,-50%)`;
+      contact.style.clipPath = open >= 1 ? "none" : `circle(${radius * smooth(open)}px at 50% 50%)`;
+    };
+  }
+  let draw = measure();
+  return {
+    render: (progress: number) => draw(progress),
+    refresh: (progress: number) => { draw = measure(); draw(progress); },
+    clear: () => {
+      line.style.removeProperty("transform");
+      spans.forEach(span => {
+        span.style.removeProperty("transform");
+        span.style.removeProperty("opacity");
+      });
+      contact.style.removeProperty("clip-path");
+    },
+  };
+}
+
 export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll: typeof ScrollTrigger) {
   const get = (selector: string) => root.querySelector<HTMLElement>(selector)!;
   const all = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector));
@@ -109,6 +202,8 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const cue = get("[data-scroll]");
   const homebar = get("[data-homebar]");
+  const header = homebar.parentElement!;
+  const contact = get("#folder-contact");
   // The pan and coin share one playhead. Extra travel only extends the intro.
   const panDuration = 4.24;
   const arrival = panDuration + 0.6;
@@ -123,34 +218,32 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
   let activeSheet: HTMLElement | undefined;
 
   const cinematic = "(prefers-reduced-motion: no-preference) and (min-height: 480px)";
-  function addWave(timeline: gsap.core.Timeline, stage: HTMLElement, line: HTMLElement, at: number, phrase = false) {
+  function addWave(timeline: gsap.core.Timeline, stage: HTMLElement, line: HTMLElement, at: number) {
     const letters = Array.from(line.querySelectorAll("span")).filter(letter => letter.textContent?.trim());
     const writeY = letters.map(letter => animation.quickSetter(letter, "y", "px"));
     const writeOpacity = letters.map(letter => animation.quickSetter(letter, "opacity"));
     const wave = { progress: 0 };
-    const duration = phrase ? 1 : waveDuration;
-    const ease = phrase ? "none" : mottoEase;
+    const duration = waveDuration;
+    const ease = mottoEase;
     // For the long line, align the reveal with real glyph positions, not an average width.
     let marks = letters.map((_, i) => i / letters.length);
     animation.set(letters, { opacity: 0 });
-    if (!phrase) {
-      timeline.fromTo(line, { x: () => stage.clientWidth * 0.54 }, {
-        x: () => {
-          const width = line.offsetWidth;
-          const first = letters[0].offsetLeft;
-          marks = letters.map(letter => (letter.offsetLeft - first) / Math.max(1, width));
-          return stage.clientWidth * 0.89 - width;
-        },
-        duration, ease,
-      }, at);
-    }
+    timeline.fromTo(line, { x: () => stage.clientWidth * 0.54 }, {
+      x: () => {
+        const width = line.offsetWidth;
+        const first = letters[0].offsetLeft;
+        marks = letters.map(letter => (letter.offsetLeft - first) / Math.max(1, width));
+        return stage.clientWidth * 0.89 - width;
+      },
+      duration, ease,
+    }, at);
     timeline.to(wave, {
       progress: 1, duration, ease,
       onUpdate: () => {
         const p = wave.progress;
-        const amplitude = Math.min(stage.clientHeight * 0.065, stage.clientWidth * 0.08) * (phrase ? 0.44 : 1);
-        const reveal = phrase ? (p - 0.09) / 0.54 : p / 0.98;
-        const phase = Math.PI * (phrase ? 2 : 4) * p;
+        const amplitude = Math.min(stage.clientHeight * 0.065, stage.clientWidth * 0.08);
+        const reveal = p / 0.98;
+        const phase = Math.PI * 4 * p;
         writeY.forEach((set, i) => {
           const t = Math.max(0, Math.min(1, (reveal - marks[i]) * letters.length));
           const visible = t * t * (3 - 2 * t);
@@ -397,32 +490,24 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
   });
 
   media.add(cinematic, () => {
-    const stage = get("[data-closing-stage]");
-    const line = get("[data-closing-line]");
-    const phrases = Array.from(line.querySelectorAll<HTMLElement>("[data-phrase]"));
-    const closing = animation.timeline();
-    const clearWaves = phrases.map((phrase, index) => {
-      const fit = () => Math.min(1, stage.clientWidth * 0.87 / Math.max(1, phrase.offsetWidth));
-      closing.fromTo(phrase, { x: () => -stage.clientWidth }, {
-        x: 0, duration: 0.18, ease: "power3.out",
-      }, index).fromTo(phrase, { scale: () => fit() / 1.08 }, {
-        scale: fit, duration: 0.8, ease: "sine.inOut",
-      }, index).to(phrase, {
-        x: () => stage.clientWidth, duration: 0.20, ease: "power2.in",
-      }, index + 0.80);
-      return addWave(closing, stage, phrase, index, true);
-    });
-    // Run the first entrance and last exit while the stage crosses the viewport edge.
     const section = get("[data-closing]");
-    const pin = scroll.create({
-      trigger: section, pin: stage, start: "top top", anticipatePin: 1,
-      end: () => "+=" + Math.round(Math.max(620, stage.clientHeight * 0.95) * phrases.length),
+    const line = get("[data-closing-line]");
+    const motion = closingMotion(line, contact);
+    const playhead = { progress: 0 };
+    const refresh = () => motion.refresh(playhead.progress);
+    animation.to(playhead, {
+      progress: 1, ease: "none", onUpdate: () => motion.render(playhead.progress),
+      scrollTrigger: { trigger: section, start: "top 11%", end: "bottom bottom", scrub: 0.5, onRefresh: refresh },
     });
-    scroll.create({
-      trigger: section, start: "top 46%", end: () => pin.end + stage.clientHeight * 0.34,
-      animation: closing, scrub: 0.28, invalidateOnRefresh: true,
-    });
-    return () => clearWaves.forEach(clear => clear());
+    const observer = new ResizeObserver(refresh);
+    observer.observe(line);
+    observer.observe(contact);
+    document.fonts.addEventListener("loadingdone", refresh);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", refresh);
+      motion.clear();
+    };
   });
 
   media.add("(prefers-reduced-motion: no-preference)", () => {
@@ -479,6 +564,27 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
 
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
+  // Ignore touchpad jitter and the intro's own scroll correction.
+  let lastY = Math.max(0, window.scrollY);
+  const followDirection = () => {
+    const y = Math.max(0, window.scrollY);
+    if (showingBar || y < 12 || (intro && intro.progress <= identityStop + 0.001)) {
+      header.removeAttribute("data-tucked");
+      lastY = y;
+    } else if (Math.abs(y - lastY) >= 8) {
+      header.toggleAttribute("data-tucked", y > lastY);
+      lastY = y;
+    }
+  };
+  window.addEventListener("scroll", followDirection, { ...options, passive: true });
+
+  // The visible footer is sticky; its layout offset is not the end of the reveal.
+  const stickyContact = (target: HTMLElement) => target === contact && root.hasAttribute("data-cinematic");
+  contact.addEventListener("focusin", (event) => {
+    if (stickyContact(contact) && (event.target as Element).matches(":focus-visible")) {
+      window.scrollTo({ top: scroll.maxScroll(window), behavior: "instant" });
+    }
+  }, options);
   for (const link of all("[data-folder-pick]")) {
     const sheet = sheets.find(item => item.dataset.sheet === link.dataset.folderPick)!;
     const lift = (over: boolean) => {
@@ -553,7 +659,7 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
       navigation.to(activeSheet, { yPercent: -32, rotation: -5, duration: 0.48, ease: "back.inOut(1.3)" });
     }
     navigation.to(window, {
-      scrollTo: { y: target, autoKill: true, onAutoKill: stopNavigation },
+      scrollTo: { y: stickyContact(target) ? "max" : target, autoKill: true, onAutoKill: stopNavigation },
       duration: 1.1, ease: "power3.inOut",
     }, activeSheet ? 0.27 : 0);
   }, options);
@@ -563,7 +669,8 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
     const target = document.getElementById(location.hash.slice(1));
     if (target && root.contains(target)) {
       syncBarToHash?.();
-      target.scrollIntoView({ behavior: "instant" });
+      if (stickyContact(target)) window.scrollTo({ top: scroll.maxScroll(window), behavior: "instant" });
+      else target.scrollIntoView({ behavior: "instant" });
     }
   }
   window.addEventListener("hashchange", alignHash, options);
@@ -574,6 +681,7 @@ export function bindPortfolio(root: HTMLElement, animation: typeof gsap, scroll:
   return () => {
     cancelAnimationFrame(frame);
     listeners.abort();
+    header.removeAttribute("data-tucked");
     stopNavigation();
     document.documentElement.style.scrollBehavior = previousBehavior;
     media.revert();

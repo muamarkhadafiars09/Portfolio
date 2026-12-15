@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+# next.js
+.next/
+# dev-only distDir (next.config.mjs routes `next dev` here — without this
+# ignore, a `git add .` would commit the whole dev build tree)
+.next-dev/
+out/
+# typescript — typecheck artifact, rewritten on every run
+*.tsbuildinfo
+# production
+*.log
+.DS_Store
+# vercel — link artifacts (project/team id, machine-local)
+.vercel/
+# local env overrides (Next.js convention; `vercel env pull` writes .env.local)
+.env*.local
+
+.vercel
+.env*

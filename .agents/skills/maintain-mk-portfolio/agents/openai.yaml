@@ -1,0 +1,4 @@
+interface:
+  display_name: "Portfolio MK"
+  short_description: "Rawat desain dan animasi GSAP portfolio Muamar"
+  default_prompt: "Pakai $maintain-mk-portfolio untuk cek revisi portfolio MK sesuai design.md dan laporkan apa yang perlu diuji sebelum rilis."
